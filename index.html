@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WhatsApp Clone — Full</title>
+<style>
+  :root{
+    --bg:#0b0b0c; --panel:#131313; --muted:#9aa0a6; --accent:#0a84ff; --green:#25D366;
+  }
+  html,body{height:100%;margin:0;font-family:-apple-system, "SF Pro Text", BlinkMacSystemFont, "Segoe UI", Roboto, Arial;background:var(--bg);color:#fff;}
+  .app{max-width:420px;margin:14px auto;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,0.03);box-shadow:0 20px 50px rgba(0,0,0,0.6);height:92vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0f0f10,#0b0b0c)}
+  header{height:64px;background:linear-gradient(180deg,#111,#141414);display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.03)}
+  .avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#dfe6ee,#9aa4b2);display:flex;align-items:center;justify-content:center;color:#111;font-weight:700}
+  .meta{flex:1}
+  .meta h1{margin:0;font-size:16px}
+  .meta p{margin:0;font-size:12px;color:var(--muted)}
+  .icons{display:flex;gap:10px}
+
+  /* main area */
+  .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .page{flex:1;overflow:auto;padding:12px;display:none}
+  .page.active{display:block}
+
+  /* top status row */
+  .status-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px}
+  .status-item{width:66px;flex:0 0 auto;text-align:center;cursor:pointer}
+  .status-circle{width:66px;height:66px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center}
+  .status-circle.new{border-color:var(--green)}
+  .status-circle img{width:100%;height:100%;object-fit:cover}
+  .status-name{font-size:12px;margin-top:6px;color:var(--muted)}
+
+  /* chat list */
+  .chat-list{display:flex;flex-direction:column;gap:8px}
+  .chat-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;cursor:pointer}
+  .chat-row:hover{background:rgba(255,255,255,0.02)}
+  .chat-avatar{width:48px;height:48px;border-radius:50%;background:#555;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .chat-info{flex:1}
+  .chat-name{font-weight:600}
+  .chat-last{font-size:13px;color:var(--muted)}
+  .chat-time{font-size:12px;color:var(--muted)}
+
+  /* chat screen */
+  .chat-screen{display:flex;flex-direction:column;height:100%}
+  .messages{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+  .msg-wrap{display:flex;max-width:78%}
+  .msg{padding:10px 12px;border-radius:16px;position:relative;box-shadow:0 2px 8px rgba(0,0,0,0.4)}
+  .msg.other{background:rgba(255,255,255,0.03);color:#fff;border-bottom-left-radius:6px}
+  .msg.me{background:linear-gradient(180deg,var(--accent),#0368d6);color:#fff;border-bottom-right-radius:6px;margin-left:auto}
+  .msg .time{display:block;font-size:11px;color:var(--muted);margin-top:8px;text-align:right}
+  .checks{margin-left:6px;font-size:12px;color:#8a8f94}
+  .checks.read{color:#4ea3ff}
+  .reply-box{background:rgba(255,255,255,0.03);padding:6px;border-left:3px solid rgba(255,255,255,0.06);border-radius:8px;margin-bottom:6px;color:#ddd;font-size:13px}
+
+  /* reaction pills */
+  .reactions{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .pill{background:rgba(0,0,0,0.4);padding:4px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,0.03)}
+
+  /* composer */
+  .composer{display:flex;gap:10px;padding:10px;border-top:1px solid rgba(255,255,255,0.03);align-items:center;background:linear-gradient(180deg,#0b0b0c,#0a0a0a)}
+  .compose-left{display:flex;align-items:center;gap:8px}
+  .input{flex:1;background:#151517;padding:10px 12px;border-radius:22px;border:1px solid rgba(255,255,255,0.03);color:#fff;font-size:15px}
+  .send-btn{width:44px;height:44px;border-radius:12px;background:linear-gradient(180deg,#0a84ff,#0368d6);display:flex;align-items:center;justify-content:center;color:#fff;border:none;font-size:18px;cursor:pointer}
+
+  /* popup overlay (emoji + menu) */
+  .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:300}
+  .overlay-bg{position:absolute;inset:0;background:rgba(0,0,0,0.32);backdrop-filter:blur(8px)}
+  .popup{position:relative;z-index:310;background:rgba(20,20,20,0.9);padding:12px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:220px}
+  .reactions-bar{display:flex;gap:10px;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.02)}
+  .reactions-bar span{font-size:20px;cursor:pointer}
+
+  .menu{width:100%;background:transparent;display:flex;flex-direction:column;gap:6px}
+  .menu .item{padding:10px;border-radius:8px;text-align:left;cursor:pointer}
+  .menu .item.delete{color:#ff6b6b}
+
+  /* status viewer */
+  .status-viewer{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:500}
+  .status-viewer .bg{position:absolute;inset:0;background:rgba(0,0,0,0.9)}
+  .status-media{max-width:92%;max-height:72%;border-radius:12px}
+  .status-top{position:relative;padding:12px;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .progress-row{width:92%;height:4px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden}
+  .progress{height:100%;background:linear-gradient(90deg,var(--green),#7cffb2);width:0%}
+  .status-meta{color:var(--muted);font-size:13px;margin-top:8px;text-align:center}
+
+  /* profile */
+  .profile{padding:12px}
+  .profile .big-avatar{width:86px;height:86px;border-radius:50%;background:#777;display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:10px}
+  .profile input[type="text"], .profile textarea{width:100%;padding:8px;border-radius:8px;border:none;background:#181818;color:#fff;margin-bottom:8px}
+  .profile .menu-item{padding:12px;border-bottom:1px solid rgba(255,255,255,0.03);display:flex;justify-content:space-between;align-items:center}
+  .small-muted{color:var(--muted);font-size:13px}
+
+  /* small */
+  @media (max-width:420px){
+    .app{margin:6px;height:96vh}
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div class="avatar" id="headerAvatar">G</div>
+      <div class="meta">
+        <h1 id="headerName">customer</h1>
+        <p id="headerStatus">online</p>
+      </div>
+      <div class="icons">
+        <button title="Search" onclick="alert('Search placeholder')">🔍</button>
+        <button title="Menu" onclick="alert('Menu placeholder')">⋮</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- HOME / CHAT LIST PAGE -->
+      <div id="homePage" class="page active">
+        <!-- status bubbles -->
+        <div class="status-row" id="statusRow"></div>
+
+        <!-- chat list -->
+        <div class="chat-list" id="chatList">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <!-- CHAT SCREEN -->
+      <div id="chatPage" class="page">
+        <div style="display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,0.03)">
+          <button onclick="backToHome()">←</button>
+          <div class="avatar" id="chatAvatar">G</div>
+          <div class="meta">
+            <h1 id="chatContact">customer</h1>
+            <p id="chatContactStatus" class="small-muted">online</p>
+          </div>
+        </div>
+
+        <div class="chat-screen" id="chatScreen">
+          <div class="messages" id="messages"></div>
+
+          <div id="replyPreview" style="display:none;padding:8px 12px;background:rgba(255,255,255,0.02);border-left:3px solid rgba(255,255,255,0.06)">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div id="replyPreviewText" style="color:#ddd"></div>
+              <button onclick="cancelReply()" style="background:none;border:none;color:var(--muted)">✕</button>
+            </div>
+          </div>
+
+          <div class="composer">
+            <div class="compose-left">
+              <label title="Kirim foto/video" style="cursor:pointer">
+                📎<input id="fileInput" type="file" accept="image/*,video/*,audio/*" style="display:none" />
+              </label>
+              <button id="recordBtn" title="Tekan untuk rekam audio">🎤</button>
+            </div>
+            <input id="inputMsg" class="input" placeholder="Ketik pesan..." />
+            <button class="send-btn" id="btnSend">➤</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATUS PAGE (list & my status bubble) -->
+      <div id="statusPage" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-weight:700">Pembaruan</div>
+          <div><button onclick="openCreateStatus()">+ Tambah</button></div>
+        </div>
+
+        <div class="status-list" id="statusListMain"></div>
+
+        <div style="margin-top:12px">
+          <div style="font-weight:700;margin-bottom:8px">Saluran & Rekomendasi</div>
+          <div class="small-muted">(Dummy list sebagai placeholder)</div>
+        </div>
+      </div>
+
+      <!-- COMMUNITY placeholder -->
+      <div id="communityPage" class="page">
+        <h3>Komunitas</h3>
+        <p class="small-muted">Fitur komunitas (placeholder).</p>
+      </div>
+
+      <!-- CALLS placeholder -->
+      <div id="callsPage" class="page">
+        <h3>Panggilan</h3>
+        <p class="small-muted">Riwayat panggilan (placeholder).</p>
+      </div>
+
+      <!-- PROFILE PAGE -->
+      <div id="profilePage" class="page">
+        <div class="profile">
+          <div class="big-avatar" id="profileAvatar">G</div>
+          <input type="file" id="profilePicInput" style="display:none" accept="image/*" />
+          <div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px">
+            <button onclick="document.getElementById('profilePicInput').click()">Ubah Foto</button>
+            <button onclick="resetProfilePic()">Reset</button>
+          </div>
+          <input id="profileName" type="text" placeholder="Nama" />
+          <textarea id="profileInfo" rows="3" placeholder="Info singkat..."></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+            <button onclick="saveProfile()">Simpan</button>
+          </div>
+
+          <div style="margin-top:16px">
+            <div class="menu-item"><span>Akun</span><span class="small-muted">Notifikasi keamanan, ganti nomor</span></div>
+            <div class="menu-item"><span>Privasi</span><span class="small-muted">Blokir kontak, pesan sementara</span></div>
+            <div class="menu-item"><span>Avatar</span><span class="small-muted">Buat, edit, foto profil</span></div>
+            <div class="menu-item"><span>Chat</span><span class="small-muted">Tema, wallpaper, riwayat chat</span></div>
+            <div class="menu-item"><span>Notifikasi</span><span class="small-muted">Nada dering & pengaturan</span></div>
+            <div class="menu-item"><span>Penyimpanan & Data</span><span class="small-muted">Penggunaan jaringan</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div> <!-- end content -->
+
+    <!-- bottom nav -->
+    <div style="border-top:1px solid rgba(255,255,255,0.03);background:linear-gradient(180deg,#0f0f10,#0b0b0c)">
+      <div style="display:flex;justify-content:space-around;padding:8px 6px">
+        <button onclick="showHome()" id="navHomeBtn" style="color:#0a84ff;font-weight:700">Chat</button>
+        <button onclick="showPage('statusPage','navStatusBtn')" id="navStatusBtn">Pembaruan</button>
+        <button onclick="showPage('communityPage','navCommunityBtn')" id="navCommunityBtn">Komunitas</button>
+        <button onclick="showPage('callsPage','navCallsBtn')" id="navCallsBtn">Panggilan</button>
+        <button onclick="showPage('profilePage','navProfileBtn')" id="navProfileBtn">Profil</button>
+      </div>
+    </div>
+
+    <!-- overlay for emoji/menu -->
+    <div class="overlay" id="overlay">
+      <div class="overlay-bg" id="overlayBg"></div>
+      <div class="popup" id="popup">
+        <div class="reactions-bar" id="reactionsBar">
+          <span data-e="👍">👍</span><span data-e="❤️">❤️</span><span data-e="😂">😂</span><span data-e="😮">😮</span><span data-e="😢">😢</span><span data-e="🙏">🙏</span><span data-e="+">+</span>
+        </div>
+        <div class="menu">
+          <div class="item" data-act="star">⭐ Beri Bintang</div>
+          <div class="item" data-act="reply">↩️ Balas</div>
+          <div class="item" data-act="forward">🔁 Teruskan</div>
+          <div class="item" data-act="copy">📋 Salin</div>
+          <div class="item" data-act="report">🚨 Laporkan</div>
+          <div class="item delete" data-act="delete">🗑 Hapus</div>
+          <div style="font-size:12px;color:var(--muted);text-align:center;padding-top:6px">Tekan emoji atau pilih menu</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- status viewer -->
+    <div class="status-viewer" id="statusViewer">
+      <div class="bg" id="statusViewerBg"></div>
+      <div class="status-top">
+        <div class="progress-row"><div class="progress" id="statusProgress"></div></div>
+        <div class="status-meta" id="statusMeta"></div>
+      </div>
+      <div id="statusMediaWrap"></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button onclick="prevStatus()">⟨</button>
+        <button onclick="nextStatus()">⟩</button>
+        <button onclick="openViewerList()">Lihat Penonton</button>
+        <button onclick="closeStatusViewer()">Tutup</button>
+      </div>
+    </div>
+
+  </div> <!-- end app -->
+
+<script>
+/* ---------- State ---------- */
+const chats = [
+  {id:'c1', name:'Zikri', last:'P', time:'15:13', avatarText:'Z'},
+  {id:'c2', name:'Andi', last:'Halo!', time:'14:22', avatarText:'A'}
+];
+
+let statuses = []; // {id, owner, url, type, created:Date, viewers:[]}
+let currentOpenChat = null;
+let replyTarget = null;
+let currentBubble = null;
+const USER = 'You'; // username in local demo
+
+/* ---------- Element refs ---------- */
+const chatListEl = document.getElementById('chatList');
+const statusRow = document.getElementById('statusRow');
+const navHomeBtn = document.getElementById('navHomeBtn');
+const headerAvatar = document.getElementById('headerAvatar');
+const headerName = document.getElementById('headerName');
+const headerStatus = document.getElementById('headerStatus');
+
+/* ---------- Init ---------- */
+renderChatList();
+renderStatusRow();
+
+/* ---------- Helper ---------- */
+function formatDate(d){
+  const dd = d.getDate().toString().padStart(2,'0');
+  const mm = (d.getMonth()+1).toString().padStart(2,'0');
+  const hh = d.getHours().toString().padStart(2,'0');
+  const min = d.getMinutes().toString().padStart(2,'0');
+  return `${dd}/${mm} ${hh}:${min}`;
+}
+
+function genId(){ return 'id'+Math.random().toString(36).slice(2,9); }
+
+/* ---------- Chat list / navigation ---------- */
+function renderChatList(){
+  chatListEl.innerHTML='';
+  chats.forEach(c=>{
+    const row = document.createElement('div'); row.className='chat-row';
+    row.onclick = ()=> openChat(c);
+    row.innerHTML = `<div class="chat-avatar">${c.avatarText}</div>
+      <div class="chat-info">
+        <div class="chat-name">${c.name}</div>
+        <div class="chat-last">${c.last}</div>
+      </div>
+      <div class="chat-time">${c.time}</div>`;
+    chatListEl.appendChild(row);
+  });
+}
+
+function showHome(){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('homePage').classList.add('active');
+  setActiveNav('navHomeBtn');
+}
+
+/* set nav active (id string) */
+function setActiveNav(id){
+  ['navHomeBtn','navStatusBtn','navCommunityBtn','navCallsBtn','navProfileBtn'].forEach(k=>{
+    const el = document.getElementById(k);
+    if(!el) return;
+    if(k===id) el.style.color = 'var(--green)'; else el.style.color = '#bbb';
+  });
+}
+
+/* ---------- Open Chat ---------- */
+function openChat(chat){
+  currentOpenChat = chat;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('chatPage').classList.add('active');
+  setActiveNav(''); // none
+  // header
+  document.getElementById('chatContact').innerText = chat.name;
+  document.getElementById('chatContactStatus').innerText = 'online';
+  document.getElementById('chatAvatar').innerText = chat.avatarText;
+
+  // clear messages and seed one initial message (for demo)
+  const msgs = document.getElementById('messages'); msgs.innerHTML='';
+  addMessage('sore kak, buka jasa ss iphone ya?','other');
+  addMessage('Buka, ada yang perlu dibantu?','me');
+}
+
+function backToHome(){ showHome(); renderChatList(); }
+
+/* ---------- Messages ---------- */
+const fileInput = document.getElementById('fileInput');
+const inputMsg = document.getElementById('inputMsg');
+const btnSend = document.getElementById('btnSend');
+const messagesEl = document.getElementById('messages');
+
+btnSend.addEventListener('click', ()=> {
+  const txt = inputMsg.value.trim();
+  if(!txt) return;
+  addMessage(txt,'me',replyTarget || null);
+  inputMsg.value='';
+  replyTarget = null; document.getElementById('replyPreview').style.display='none';
+});
+
+inputMsg.addEventListener('keydown',(e)=>{ if(e.key==='Enter'){ btnSend.click(); e.preventDefault(); } });
+
+fileInput.addEventListener('change',(ev)=>{
+  const f = ev.target.files[0];
+  if(!f) return;
+  const url = URL.createObjectURL(f);
+  if(f.type.startsWith('image')) addMessage(url,'me',null,'', 'image');
+  else if(f.type.startsWith('video')) addMessage(url,'me',null,'', 'video');
+  else if(f.type.startsWith('audio')) addMessage(url,'me',null,'', 'audio');
+  fileInput.value='';
+});
+
+function addMessage(content, who='me', replyTo=null, time=null, type='text'){
+  const id = genId();
+  if(!time){
+    const d = new Date(); time = d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+  }
+  const wrap = document.createElement('div'); wrap.className='msg-wrap';
+  const bubble = document.createElement('div'); bubble.className = 'msg ' + (who==='me'?'me':'other');
+  bubble.dataset.id = id;
+  bubble.dataset.reacts = '{}';
+  bubble.dataset.star = 'false';
+
+  if(replyTo){
+    const r = document.createElement('div'); r.className='reply-box'; r.textContent = replyTo.textContent || replyTo;
+    bubble.appendChild(r);
+  }
+
+  if(type==='text'){
+    const t = document.createElement('div'); t.className='text'; t.textContent = content; bubble.appendChild(t);
+  } else if(type==='image'){
+    const img = document.createElement('img'); img.src = content; img.style.maxWidth='220px'; img.style.borderRadius='10px';
+    img.style.cursor='pointer'; img.addEventListener('click', ()=> openViewer(content,'image'));
+    bubble.appendChild(img);
+  } else if(type==='video'){
+    const v = document.createElement('video'); v.src = content; v.controls=true; v.style.maxWidth='260px'; bubble.appendChild(v);
+    v.addEventListener('click', ()=> openViewer(content,'video'));
+  } else if(type==='audio'){
+    const a = document.createElement('audio'); a.src = content; a.controls=true; bubble.appendChild(a);
+  }
+
+  const tm = document.createElement('div'); tm.className='time'; tm.textContent = time;
+  if(who==='me'){ const c = document.createElement('span'); c.className='checks'; c.innerHTML='✔✔'; tm.appendChild(c); }
+
+  const rc = document.createElement('div'); rc.className='reactions'; rc.style.display='none';
+  bubble.appendChild(tm); bubble.appendChild(rc);
+  wrap.appendChild(bubble);
+  messagesEl.appendChild(wrap);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+
+  attachBubbleHandlers(bubble);
+
+  if(who==='me'){
+    setTimeout(()=>{ const chk = bubble.querySelector('.checks'); if(chk) chk.classList.add('read'); }, 2000);
+  }
+}
+
+/* attach handlers to message bubble (click long press etc.) */
+function attachBubbleHandlers(bubble){
+  bubble.addEventLi
